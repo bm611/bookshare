@@ -1,4 +1,4 @@
-import type { BookSummary } from "../types/book";
+import type { BookDetails, BookSummary } from "../types/book";
 
 type GoogleBookItem = {
   id?: string;
@@ -10,6 +10,27 @@ type GoogleBookItem = {
       smallThumbnail?: string;
     };
     publishedDate?: string;
+  };
+};
+
+type GoogleBookDetailsResponse = {
+  id?: string;
+  volumeInfo?: {
+    title?: string;
+    authors?: string[];
+    imageLinks?: {
+      thumbnail?: string;
+      smallThumbnail?: string;
+    };
+    publishedDate?: string;
+    description?: string;
+    averageRating?: number;
+    ratingsCount?: number;
+    pageCount?: number;
+    categories?: string[];
+    publisher?: string;
+    language?: string;
+    previewLink?: string;
   };
 };
 
@@ -27,6 +48,24 @@ type OpenLibraryDoc = {
   author_name?: string[];
   cover_i?: number;
   first_publish_year?: number;
+};
+
+type OpenLibraryWorkResponse = {
+  key?: string;
+  title?: string;
+  description?: string | { value?: string };
+  covers?: number[];
+  subjects?: string[];
+  created?: {
+    value?: string;
+  };
+};
+
+type OpenLibraryRatingsResponse = {
+  summary?: {
+    average?: number;
+    count?: number;
+  };
 };
 
 export function mapGoogleBookItem(item: GoogleBookItem): BookSummary | null {
@@ -48,6 +87,33 @@ export function mapGoogleBookItem(item: GoogleBookItem): BookSummary | null {
   };
 }
 
+export function mapGoogleBookDetailsItem(item: GoogleBookDetailsResponse): BookDetails | null {
+  const id = item.id?.trim();
+  const title = item.volumeInfo?.title?.trim();
+
+  if (!id || !title) {
+    return null;
+  }
+
+  return {
+    id,
+    title,
+    authors: item.volumeInfo?.authors ?? [],
+    thumbnail:
+      item.volumeInfo?.imageLinks?.thumbnail ??
+      item.volumeInfo?.imageLinks?.smallThumbnail,
+    publishedDate: item.volumeInfo?.publishedDate,
+    description: item.volumeInfo?.description,
+    averageRating: item.volumeInfo?.averageRating,
+    ratingsCount: item.volumeInfo?.ratingsCount,
+    pageCount: item.volumeInfo?.pageCount,
+    categories: item.volumeInfo?.categories,
+    publisher: item.volumeInfo?.publisher,
+    language: item.volumeInfo?.language,
+    previewLink: item.volumeInfo?.previewLink
+  };
+}
+
 function mapOpenLibraryItem(item: OpenLibraryDoc): BookSummary | null {
   const id = item.key?.trim();
   const title = item.title?.trim();
@@ -66,6 +132,47 @@ function mapOpenLibraryItem(item: OpenLibraryDoc): BookSummary | null {
     publishedDate: item.first_publish_year
       ? String(item.first_publish_year)
       : undefined
+  };
+}
+
+function parseOpenLibraryDescription(value: OpenLibraryWorkResponse["description"]): string | undefined {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (value && typeof value === "object" && typeof value.value === "string") {
+    return value.value;
+  }
+
+  return undefined;
+}
+
+export function mapOpenLibraryWorkDetails(
+  work: OpenLibraryWorkResponse,
+  ratings?: OpenLibraryRatingsResponse
+): BookDetails | null {
+  const id = work.key?.trim();
+  const title = work.title?.trim();
+
+  if (!id || !title) {
+    return null;
+  }
+
+  const publishedDate = work.created?.value?.split("T")[0];
+
+  return {
+    id,
+    title,
+    authors: [],
+    thumbnail:
+      Array.isArray(work.covers) && work.covers.length > 0
+        ? `https://covers.openlibrary.org/b/id/${work.covers[0]}-L.jpg`
+        : undefined,
+    publishedDate,
+    description: parseOpenLibraryDescription(work.description),
+    averageRating: ratings?.summary?.average,
+    ratingsCount: ratings?.summary?.count,
+    categories: work.subjects
   };
 }
 
@@ -144,4 +251,55 @@ export async function searchBooks(query: string): Promise<BookSummary[]> {
       );
     }
   }
+}
+
+async function fetchGoogleBookDetails(id: string): Promise<BookDetails | null> {
+  const params = new URLSearchParams();
+  const apiKey = import.meta.env.VITE_GOOGLE_BOOKS_API_KEY;
+  if (apiKey) {
+    params.set("key", apiKey);
+  }
+
+  const requestPath = params.size > 0 ? `${id}?${params.toString()}` : id;
+  const response = await fetch(
+    `https://www.googleapis.com/books/v1/volumes/${requestPath}`
+  );
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const payload = (await response.json()) as GoogleBookDetailsResponse;
+  return mapGoogleBookDetailsItem(payload);
+}
+
+async function fetchOpenLibraryDetails(id: string): Promise<BookDetails | null> {
+  const [workResponse, ratingsResponse] = await Promise.all([
+    fetch(`https://openlibrary.org${id}.json`),
+    fetch(`https://openlibrary.org${id}/ratings.json`)
+  ]);
+
+  if (!workResponse.ok) {
+    return null;
+  }
+
+  const workPayload = (await workResponse.json()) as OpenLibraryWorkResponse;
+  const ratingsPayload = ratingsResponse.ok
+    ? ((await ratingsResponse.json()) as OpenLibraryRatingsResponse)
+    : undefined;
+
+  return mapOpenLibraryWorkDetails(workPayload, ratingsPayload);
+}
+
+export async function fetchBookDetails(bookId: string): Promise<BookDetails | null> {
+  const normalized = bookId.trim();
+  if (!normalized) {
+    return null;
+  }
+
+  if (normalized.startsWith("/works/")) {
+    return fetchOpenLibraryDetails(normalized);
+  }
+
+  return fetchGoogleBookDetails(normalized);
 }

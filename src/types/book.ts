@@ -8,6 +8,17 @@ export type BookSummary = {
   publishedDate?: string;
 };
 
+export type BookDetails = BookSummary & {
+  description?: string;
+  averageRating?: number;
+  ratingsCount?: number;
+  pageCount?: number;
+  categories?: string[];
+  publisher?: string;
+  language?: string;
+  previewLink?: string;
+};
+
 export type CollectionEntry = BookSummary & {
   shelf: Shelf;
   addedAt: string;

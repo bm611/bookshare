@@ -6,10 +6,11 @@ import {
   CheckmarkCircle02Icon,
   PlusSignIcon
 } from "@hugeicons/core-free-icons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AddBookModal from "./components/AddBookModal";
 import ConfirmDialog from "./components/ConfirmDialog";
 import ShelfSection from "./components/ShelfSection";
+import BookDetailPage from "./pages/BookDetailPage";
 import { useBookCollection } from "./state/useBookCollection";
 import { SHELF_LABELS, type Shelf } from "./types/book";
 import type { IconSvgElement } from "./types/icon";
@@ -23,9 +24,33 @@ const SHELF_ICONS: Record<Shelf, IconSvgElement> = {
 export default function App() {
   const [isAddBookOpen, setIsAddBookOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<{ id: string; title: string } | null>(null);
+  const [path, setPath] = useState(() => window.location.pathname);
 
   const { entries, entriesByShelf, addBook, moveBook, removeBook } = useBookCollection();
   const totalBooks = entries.length;
+
+  const selectedBookId = useMemo(() => {
+    const prefix = "/books/";
+    if (!path.startsWith(prefix)) {
+      return null;
+    }
+
+    const encodedId = path.slice(prefix.length);
+    if (!encodedId) {
+      return null;
+    }
+
+    try {
+      return decodeURIComponent(encodedId);
+    } catch {
+      return null;
+    }
+  }, [path]);
+
+  const selectedEntry = useMemo(
+    () => (selectedBookId ? entries.find((entry) => entry.id === selectedBookId) : undefined),
+    [entries, selectedBookId]
+  );
 
   const collectionShelfById = useMemo(
     () =>
@@ -46,9 +71,67 @@ export default function App() {
   const handleConfirmRemove = () => {
     if (removeTarget) {
       removeBook(removeTarget.id);
+      if (selectedBookId === removeTarget.id) {
+        window.history.replaceState({}, "", "/");
+        setPath("/");
+      }
       setRemoveTarget(null);
     }
   };
+
+  const navigateTo = (nextPath: string) => {
+    if (nextPath === path) {
+      return;
+    }
+
+    window.history.pushState({}, "", nextPath);
+    setPath(nextPath);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleOpenBook = (id: string) => {
+    navigateTo(`/books/${encodeURIComponent(id)}`);
+  };
+
+  const handleBackHome = () => {
+    navigateTo("/");
+  };
+
+  const handleDetailMove = (id: string, shelf: Shelf) => {
+    moveBook(id, shelf);
+  };
+
+  const handleDetailRemove = (id: string) => {
+    handleRemoveRequest(id);
+  };
+
+  useEffect(() => {
+    const onPopState = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  if (selectedBookId) {
+    return (
+      <>
+        <BookDetailPage
+          bookId={selectedBookId}
+          entry={selectedEntry}
+          onBack={handleBackHome}
+          onMove={handleDetailMove}
+          onRemove={handleDetailRemove}
+        />
+        <ConfirmDialog
+          open={removeTarget !== null}
+          title="Remove Book"
+          message={removeTarget ? `Remove "${removeTarget.title}" from your collection?` : ""}
+          confirmLabel="Remove"
+          onConfirm={handleConfirmRemove}
+          onCancel={() => setRemoveTarget(null)}
+        />
+      </>
+    );
+  }
 
   return (
     <main className="app">
@@ -134,6 +217,7 @@ export default function App() {
             emptyText="No books queued yet"
             onMove={moveBook}
             onRemove={handleRemoveRequest}
+            onOpen={handleOpenBook}
           />
           <ShelfSection
             title={SHELF_LABELS.reading}
@@ -142,6 +226,7 @@ export default function App() {
             emptyText="Nothing in progress"
             onMove={moveBook}
             onRemove={handleRemoveRequest}
+            onOpen={handleOpenBook}
           />
           <ShelfSection
             title={SHELF_LABELS.read}
@@ -150,6 +235,7 @@ export default function App() {
             emptyText="No books finished yet"
             onMove={moveBook}
             onRemove={handleRemoveRequest}
+            onOpen={handleOpenBook}
           />
         </div>
       </section>

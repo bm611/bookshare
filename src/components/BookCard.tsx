@@ -7,25 +7,28 @@ type BookCardProps = {
   book: CollectionEntry;
   onMove: (id: string, shelf: Shelf) => void;
   onRemove: (id: string) => void;
+  onOpen: (id: string) => void;
 };
 
-export default function BookCard({ book, onMove, onRemove }: BookCardProps) {
+export default function BookCard({ book, onMove, onRemove, onOpen }: BookCardProps) {
   return (
     <li className="book-card">
-      <div className="book-head">
-        {book.thumbnail ? (
-          <img src={book.thumbnail} alt={`Cover for ${book.title}`} loading="lazy" />
-        ) : (
-          <div className="book-placeholder" aria-hidden="true">No Cover</div>
-        )}
-        <div className="book-meta">
-          <strong className="book-title">{book.title}</strong>
-          <div className="muted book-author">{book.authors.join(", ") || "Unknown author"}</div>
-          {book.publishedDate ? (
-            <div className="muted book-date">{book.publishedDate}</div>
-          ) : null}
+      <button className="book-preview-button" type="button" onClick={() => onOpen(book.id)}>
+        <div className="book-head">
+          {book.thumbnail ? (
+            <img src={book.thumbnail} alt={`Cover for ${book.title}`} loading="lazy" />
+          ) : (
+            <div className="book-placeholder" aria-hidden="true">No Cover</div>
+          )}
+          <div className="book-meta">
+            <strong className="book-title">{book.title}</strong>
+            <div className="muted book-author">{book.authors.join(", ") || "Unknown author"}</div>
+            {book.publishedDate ? (
+              <div className="muted book-date">{book.publishedDate}</div>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </button>
       <div className="row book-actions">
         <select
           className="shelf-select"

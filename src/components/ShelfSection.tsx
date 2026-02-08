@@ -10,6 +10,7 @@ type ShelfSectionProps = {
   emptyText: string;
   onMove: (id: string, shelf: Shelf) => void;
   onRemove: (id: string) => void;
+  onOpen: (id: string) => void;
 };
 
 export default function ShelfSection({
@@ -18,7 +19,8 @@ export default function ShelfSection({
   books,
   emptyText,
   onMove,
-  onRemove
+  onRemove,
+  onOpen
 }: ShelfSectionProps) {
   return (
     <section className="panel shelf-panel">
@@ -37,7 +39,13 @@ export default function ShelfSection({
       ) : (
         <ul className="book-list">
           {books.map((book) => (
-            <BookCard key={book.id} book={book} onMove={onMove} onRemove={onRemove} />
+            <BookCard
+              key={book.id}
+              book={book}
+              onMove={onMove}
+              onRemove={onRemove}
+              onOpen={onOpen}
+            />
           ))}
         </ul>
       )}
