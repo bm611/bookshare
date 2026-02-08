@@ -1,0 +1,22 @@
+export type Shelf = "willRead" | "reading" | "read";
+
+export type BookSummary = {
+  id: string;
+  title: string;
+  authors: string[];
+  thumbnail?: string;
+  publishedDate?: string;
+};
+
+export type CollectionEntry = BookSummary & {
+  shelf: Shelf;
+  addedAt: string;
+};
+
+export const SHELF_LABELS: Record<Shelf, string> = {
+  willRead: "Will Read",
+  reading: "Reading",
+  read: "Read"
+};
+
+export const SHELVES: Shelf[] = ["willRead", "reading", "read"];
