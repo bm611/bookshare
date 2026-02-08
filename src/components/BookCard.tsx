@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Delete02Icon } from "@hugeicons/core-free-icons";
 import type { CollectionEntry, Shelf } from "../types/book";
 import { SHELVES, SHELF_LABELS } from "../types/book";
 
@@ -12,15 +14,15 @@ export default function BookCard({ book, onMove, onRemove }: BookCardProps) {
     <li className="book-card">
       <div className="book-head">
         {book.thumbnail ? (
-          <img src={book.thumbnail} alt={`Cover for ${book.title}`} />
+          <img src={book.thumbnail} alt={`Cover for ${book.title}`} loading="lazy" />
         ) : (
-          <div className="book-placeholder">No Cover</div>
+          <div className="book-placeholder" aria-hidden="true">No Cover</div>
         )}
         <div className="book-meta">
           <strong className="book-title">{book.title}</strong>
-          <div className="muted">{book.authors.join(", ") || "Unknown author"}</div>
+          <div className="muted book-author">{book.authors.join(", ") || "Unknown author"}</div>
           {book.publishedDate ? (
-            <div className="muted">Published: {book.publishedDate}</div>
+            <div className="muted book-date">{book.publishedDate}</div>
           ) : null}
         </div>
       </div>
@@ -28,6 +30,7 @@ export default function BookCard({ book, onMove, onRemove }: BookCardProps) {
         <select
           className="shelf-select"
           value={book.shelf}
+          aria-label={`Move "${book.title}" to shelf`}
           onChange={(event) => onMove(book.id, event.target.value as Shelf)}
         >
           {SHELVES.map((shelf) => (
@@ -36,7 +39,13 @@ export default function BookCard({ book, onMove, onRemove }: BookCardProps) {
             </option>
           ))}
         </select>
-        <button className="ghost-button" type="button" onClick={() => onRemove(book.id)}>
+        <button
+          className="ghost-button"
+          type="button"
+          aria-label={`Remove "${book.title}"`}
+          onClick={() => onRemove(book.id)}
+        >
+          <HugeiconsIcon icon={Delete02Icon} size={14} />
           Remove
         </button>
       </div>
