@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { BookSummary, CollectionEntry, Shelf } from "../types/book";
+import type { BookSummary, CollectionEntry, ReadingProgress, Shelf } from "../types/book";
 import { SHELVES } from "../types/book";
 import { loadCollection, saveCollection } from "../storage/collectionStorage";
 
@@ -65,11 +65,47 @@ export function useBookCollection() {
     setEntries((current) => removeBookFromEntries(current, id));
   };
 
+  const updateProgress = (id: string, progress: ReadingProgress | undefined) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === id ? { ...entry, progress } : entry
+      )
+    );
+  };
+
+  const updateRating = (id: string, rating: number | undefined) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === id ? { ...entry, rating } : entry
+      )
+    );
+  };
+
+  const updateNotes = (id: string, notes: string | undefined) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === id ? { ...entry, notes } : entry
+      )
+    );
+  };
+
+  const updateTags = (id: string, tags: string[] | undefined) => {
+    setEntries((current) =>
+      current.map((entry) =>
+        entry.id === id ? { ...entry, tags } : entry
+      )
+    );
+  };
+
   return {
     entries,
     entriesByShelf,
     addBook,
     moveBook,
-    removeBook
+    removeBook,
+    updateProgress,
+    updateRating,
+    updateNotes,
+    updateTags
   };
 }

@@ -26,7 +26,7 @@ export default function App() {
   const [removeTarget, setRemoveTarget] = useState<{ id: string; title: string } | null>(null);
   const [path, setPath] = useState(() => window.location.pathname);
 
-  const { entries, entriesByShelf, addBook, moveBook, removeBook } = useBookCollection();
+  const { entries, entriesByShelf, addBook, moveBook, removeBook, updateProgress, updateRating, updateNotes, updateTags } = useBookCollection();
   const totalBooks = entries.length;
 
   const selectedBookId = useMemo(() => {
@@ -120,6 +120,10 @@ export default function App() {
           onBack={handleBackHome}
           onMove={handleDetailMove}
           onRemove={handleDetailRemove}
+          onUpdateProgress={updateProgress}
+          onUpdateRating={updateRating}
+          onUpdateNotes={updateNotes}
+          onUpdateTags={updateTags}
         />
         <ConfirmDialog
           open={removeTarget !== null}

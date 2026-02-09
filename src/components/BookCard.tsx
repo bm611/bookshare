@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, StarIcon } from "@hugeicons/core-free-icons";
 import type { CollectionEntry, Shelf } from "../types/book";
 import { SHELVES, SHELF_LABELS } from "../types/book";
 
@@ -26,6 +26,22 @@ export default function BookCard({ book, onMove, onRemove, onOpen }: BookCardPro
             {book.publishedDate ? (
               <div className="muted book-date">{book.publishedDate}</div>
             ) : null}
+            <div className="book-badges">
+              {book.shelf === "reading" && book.progress && book.progress.totalPages && book.progress.totalPages > 0 && (
+                <span className="book-badge progress">
+                  {Math.round((book.progress.currentPage / book.progress.totalPages) * 100)}%
+                </span>
+              )}
+              {book.shelf === "read" && book.rating && (
+                <span className="book-badge rating">
+                  <HugeiconsIcon icon={StarIcon} size={10} />
+                  {book.rating}
+                </span>
+              )}
+              {book.tags && book.tags.length > 0 && (
+                <span className="book-badge tags">{book.tags.length} tag{book.tags.length !== 1 ? "s" : ""}</span>
+              )}
+            </div>
           </div>
         </div>
       </button>

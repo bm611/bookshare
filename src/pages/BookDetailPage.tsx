@@ -1,8 +1,8 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, StarIcon, PencilEdit01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useMemo, useState } from "react";
 import { fetchBookDetails } from "../api/googleBooks";
-import type { BookDetails, CollectionEntry, Shelf } from "../types/book";
+import type { BookDetails, CollectionEntry, ReadingProgress, Shelf } from "../types/book";
 import { SHELVES, SHELF_LABELS } from "../types/book";
 
 type BookDetailPageProps = {
@@ -11,6 +11,10 @@ type BookDetailPageProps = {
   onBack: () => void;
   onMove: (id: string, shelf: Shelf) => void;
   onRemove: (id: string) => void;
+  onUpdateProgress: (id: string, progress: ReadingProgress | undefined) => void;
+  onUpdateRating: (id: string, rating: number | undefined) => void;
+  onUpdateNotes: (id: string, notes: string | undefined) => void;
+  onUpdateTags: (id: string, tags: string[] | undefined) => void;
 };
 
 function formatRating(averageRating?: number, ratingsCount?: number): string {
@@ -30,7 +34,11 @@ export default function BookDetailPage({
   entry,
   onBack,
   onMove,
-  onRemove
+  onRemove,
+  onUpdateProgress,
+  onUpdateRating,
+  onUpdateNotes,
+  onUpdateTags
 }: BookDetailPageProps) {
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -178,6 +186,123 @@ export default function BookDetailPage({
                 </button>
               ) : null}
             </div>
+
+            {entry ? (
+              <>
+                {/* Progress Section - Only for Reading shelf */}
+                {entry.shelf === "reading" && (
+                  <section className="detail-section">
+                    <h3>
+                      <HugeiconsIcon icon={PencilEdit01Icon} size={14} />
+                      Reading Progress
+                    </h3>
+                    <div className="progress-inputs">
+                      <div className="input-group">
+                        <label>Current Page</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={entry.progress?.currentPage ?? ""}
+                          onChange={(e) => {
+                            const currentPage = parseInt(e.target.value, 10) || 0;
+                            onUpdateProgress(bookId, { currentPage, totalPages: entry.progress?.totalPages ?? resolved.pageCount });
+                          }}
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="input-group">
+                        <label>Total Pages</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={entry.progress?.totalPages ?? resolved.pageCount ?? ""}
+                          onChange={(e) => {
+                            const totalPages = parseInt(e.target.value, 10) || undefined;
+                            onUpdateProgress(bookId, { currentPage: entry.progress?.currentPage ?? 0, totalPages });
+                          }}
+                          placeholder="Total"
+                        />
+                      </div>
+                    </div>
+                    {entry.progress && entry.progress.totalPages && entry.progress.totalPages > 0 && (
+                      <div className="progress-bar">
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${Math.min(100, (entry.progress.currentPage / entry.progress.totalPages) * 100)}%` }}
+                        />
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* Rating Section - Only for Read shelf */}
+                {entry.shelf === "read" && (
+                  <section className="detail-section">
+                    <h3>Your Rating</h3>
+                    <div className="rating-input">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          className={`star-button ${entry.rating && star <= entry.rating ? "filled" : ""}`}
+                          onClick={() => onUpdateRating(bookId, entry.rating === star ? undefined : star)}
+                          aria-label={`Rate ${star} stars`}
+                        >
+                          <HugeiconsIcon icon={StarIcon} size={24} />
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Tags Section */}
+                <section className="detail-section">
+                  <h3>Tags</h3>
+                  <div className="tags-input">
+                    <input
+                      type="text"
+                      placeholder="Add a tag and press Enter"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          const input = e.currentTarget;
+                          const tag = input.value.trim();
+                          if (tag && !entry.tags?.includes(tag)) {
+                            onUpdateTags(bookId, [...(entry.tags ?? []), tag]);
+                            input.value = "";
+                          }
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="tags-list">
+                    {entry.tags?.map((tag) => (
+                      <span key={tag} className="tag">
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() => onUpdateTags(bookId, entry.tags?.filter((t) => t !== tag))}
+                          aria-label={`Remove tag ${tag}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Notes Section */}
+                <section className="detail-section">
+                  <h3>Notes</h3>
+                  <textarea
+                    className="notes-textarea"
+                    placeholder="Add your thoughts, quotes, or annotations..."
+                    value={entry.notes ?? ""}
+                    onChange={(e) => onUpdateNotes(bookId, e.target.value || undefined)}
+                    rows={4}
+                  />
+                </section>
+              </>
+            ) : null}
           </section>
         </div>
       </section>

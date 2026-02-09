@@ -12,14 +12,42 @@ function isCollectionEntry(value: unknown): value is CollectionEntry {
   }
 
   const candidate = value as Partial<CollectionEntry>;
-  return (
-    typeof candidate.id === "string" &&
-    typeof candidate.title === "string" &&
-    Array.isArray(candidate.authors) &&
-    candidate.authors.every((author) => typeof author === "string") &&
-    isShelf(candidate.shelf) &&
-    typeof candidate.addedAt === "string"
-  );
+  if (
+    typeof candidate.id !== "string" ||
+    typeof candidate.title !== "string" ||
+    !Array.isArray(candidate.authors) ||
+    !candidate.authors.every((author) => typeof author === "string") ||
+    !isShelf(candidate.shelf) ||
+    typeof candidate.addedAt !== "string"
+  ) {
+    return false;
+  }
+
+  // Validate optional fields if present
+  if (candidate.rating !== undefined && (typeof candidate.rating !== "number" || candidate.rating < 1 || candidate.rating > 5)) {
+    return false;
+  }
+
+  if (candidate.notes !== undefined && typeof candidate.notes !== "string") {
+    return false;
+  }
+
+  if (candidate.tags !== undefined && (!Array.isArray(candidate.tags) || !candidate.tags.every((tag) => typeof tag === "string"))) {
+    return false;
+  }
+
+  if (candidate.progress !== undefined) {
+    if (
+      typeof candidate.progress !== "object" ||
+      candidate.progress === null ||
+      typeof candidate.progress.currentPage !== "number" ||
+      (candidate.progress.totalPages !== undefined && typeof candidate.progress.totalPages !== "number")
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export function loadCollection(): CollectionEntry[] {
